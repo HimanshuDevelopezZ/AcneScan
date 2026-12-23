@@ -1,0 +1,226 @@
+import React, { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { DustyMauveBackground } from '../components/DustyMauveBackground';
+import { AnimatedEntrance } from '../components/AnimatedEntrance';
+import { TaskHeader } from '../components/TaskHeader';
+import { Card } from '../components/Card';
+import { InputField } from '../components/InputField';
+import { PrimaryButton } from '../components/PrimaryButton';
+import { TrustPill } from '../components/TrustPill';
+import { Colors, Radii, Spacing, Typography } from '../theme/tokens';
+import { useAppState } from '../context/AppStateContext';
+
+export default function RegisterScreen() {
+  const { setUserName } = useAppState();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const handleCreateAccount = () => {
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName || !trimmedEmail || !password) {
+      setErrorMessage('Please fill in your name, email, and password.');
+      return;
+    }
+    if (password.length < 8) {
+      setErrorMessage('Password must be at least 8 characters.');
+      return;
+    }
+
+    setErrorMessage(null);
+    setUserName(trimmedName.split(' ')[0] || trimmedName);
+    router.replace('/(tabs)');
+  };
+
+  const handleGoToLogin = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
+
+  return (
+    <DustyMauveBackground>
+      <TaskHeader title="AcneScan" onBack={handleGoToLogin} />
+
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* 1. Title Card */}
+          <AnimatedEntrance delay={0}>
+            <Card style={styles.titleCard}>
+              <Text style={styles.title}>Create your account</Text>
+              <Text style={styles.subtitle}>
+                Save your skin profile and keep your scans organized.
+              </Text>
+            </Card>
+          </AnimatedEntrance>
+
+          {/* 2. Form Card */}
+          <AnimatedEntrance delay={70}>
+            <Card style={styles.formCard}>
+              {errorMessage ? (
+                <View style={styles.errorBanner}>
+                  <Feather
+                    name="alert-circle"
+                    size={16}
+                    color={Colors.onErrorContainer}
+                  />
+                  <Text style={styles.errorText}>{errorMessage}</Text>
+                </View>
+              ) : null}
+
+              <InputField
+                label="Name"
+                placeholder="Alex Rivera"
+                value={name}
+                onChangeText={(text) => {
+                  setName(text);
+                  if (errorMessage) setErrorMessage(null);
+                }}
+                autoCapitalize="words"
+                autoComplete="name"
+                textContentType="name"
+              />
+
+              <InputField
+                label="Email"
+                placeholder="alex@example.com"
+                value={email}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  if (errorMessage) setErrorMessage(null);
+                }}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                textContentType="emailAddress"
+              />
+
+              <InputField
+                label="Password"
+                placeholder="At least 8 characters"
+                value={password}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  if (errorMessage) setErrorMessage(null);
+                }}
+                isPassword
+                autoCapitalize="none"
+                autoComplete="new-password"
+                textContentType="newPassword"
+              />
+
+              <PrimaryButton
+                title="Create Account"
+                onPress={handleCreateAccount}
+                style={styles.submitButton}
+              />
+            </Card>
+          </AnimatedEntrance>
+
+          {/* 3. Privacy Pill */}
+          <AnimatedEntrance delay={140}>
+            <TrustPill
+              icon="lock"
+              text="Your scan photos are never uploaded to the cloud."
+            />
+          </AnimatedEntrance>
+
+          {/* 4. Footer Pill */}
+          <AnimatedEntrance delay={190}>
+            <View style={styles.footerPill}>
+              <Text style={styles.footerText}>Already have an account? </Text>
+              <Pressable onPress={handleGoToLogin} hitSlop={8}>
+                <Text style={styles.footerLink}>Login</Text>
+              </Pressable>
+            </View>
+          </AnimatedEntrance>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </DustyMauveBackground>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: Spacing.pageMargin,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.lg,
+    gap: Spacing.md,
+  },
+  titleCard: {
+    gap: Spacing.xs + 2,
+  },
+  title: {
+    ...Typography.headlineLg,
+  },
+  subtitle: {
+    ...Typography.bodyMd,
+    color: Colors.onSurfaceMuted,
+  },
+  formCard: {
+    gap: Spacing.md,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.errorContainer,
+    borderRadius: Radii.default,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  errorText: {
+    ...Typography.bodySm,
+    color: Colors.onErrorContainer,
+    flex: 1,
+  },
+  submitButton: {
+    marginTop: Spacing.xs,
+  },
+  footerPill: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.outlineVariant,
+    borderRadius: Radii.lg,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 14,
+  },
+  footerText: {
+    ...Typography.bodyMd,
+    color: Colors.onSurfaceMuted,
+  },
+  footerLink: {
+    ...Typography.labelLg,
+    color: Colors.onSurface,
+    textDecorationLine: 'underline',
+  },
+});
