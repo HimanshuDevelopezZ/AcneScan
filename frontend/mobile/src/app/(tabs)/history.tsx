@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,10 +20,11 @@ import { useInitialSkeleton } from '../../hooks/useInitialSkeleton';
 import { Colors, Radii, Spacing, Typography } from '../../theme/tokens';
 
 export default function HistoryScreen() {
-  const { scans, deleteScan } = useAppState();
+  const { scans, deleteScan, user, historyLoading, refreshHistory } =
+    useAppState();
   const loading = useInitialSkeleton(240);
 
-  if (loading) {
+  if (loading || (historyLoading && scans.length === 0)) {
     return <ScreenSkeleton cardCount={3} />;
   }
 
@@ -56,6 +58,15 @@ export default function HistoryScreen() {
           scans.length === 0 && styles.scrollContentEmpty,
         ]}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          user ? (
+            <RefreshControl
+              refreshing={historyLoading}
+              onRefresh={refreshHistory}
+              tintColor={Colors.primary}
+            />
+          ) : undefined
+        }
       >
         {/* 1. Header Card */}
         <AnimatedEntrance delay={0}>
@@ -64,7 +75,9 @@ export default function HistoryScreen() {
               <View style={styles.headerTextCol}>
                 <Text style={styles.headerTitle}>Scan History</Text>
                 <Text style={styles.headerSubtitle}>
-                  Saved locally on your phone
+                  {user
+                    ? `Synced to ${user.email} · Photos stay on device`
+                    : 'Guest mode · Results stay only on this session'}
                 </Text>
               </View>
               <View style={styles.countBadge}>
@@ -122,6 +135,9 @@ export default function HistoryScreen() {
                         <View style={styles.statusPill}>
                           <Text style={styles.statusPillText}>{scan.label}</Text>
                         </View>
+                        <Text style={styles.confidenceText}>
+                          Confidence: {scan.confidence}%
+                        </Text>
                         <Text style={styles.dateText}>{scan.date}</Text>
                       </View>
 
@@ -235,6 +251,12 @@ const styles = StyleSheet.create({
   dateText: {
     ...Typography.bodySm,
     color: Colors.onSurfaceMuted,
+  },
+  confidenceText: {
+    ...Typography.monoMd,
+    fontSize: 12,
+    lineHeight: 16,
+    color: Colors.onSurface,
   },
   deleteButton: {
     width: 38,

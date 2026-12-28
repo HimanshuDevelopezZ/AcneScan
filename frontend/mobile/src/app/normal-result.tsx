@@ -18,12 +18,13 @@ const NORMAL_TIPS = [
 ];
 
 export default function NormalResultScreen() {
-  const { pendingPhoto, scans } = useAppState();
+  const { pendingPhoto } = useAppState();
   const { uri: paramUri, confidence = '92' } = useLocalSearchParams<{
     uri?: string;
     confidence?: string;
   }>();
-  const uri = pendingPhoto?.uri || scans[0]?.imageUri || paramUri;
+  const uri =
+    paramUri !== undefined ? paramUri || undefined : pendingPhoto?.uri;
 
   return (
     <DustyMauveBackground>

@@ -22,27 +22,49 @@ import { Colors, Radii, Spacing, Typography } from '../theme/tokens';
 import { useAppState } from '../context/AppStateContext';
 
 export default function RegisterScreen() {
-  const { setUserName } = useAppState();
+  const { signUp } = useAppState();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleCreateAccount = () => {
+  const handleCreateAccount = async () => {
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
 
     if (!trimmedName || !trimmedEmail || !password) {
       setErrorMessage('Please fill in your name, email, and password.');
+      setSuccessMessage(null);
       return;
     }
     if (password.length < 8) {
       setErrorMessage('Password must be at least 8 characters.');
+      setSuccessMessage(null);
       return;
     }
 
     setErrorMessage(null);
-    setUserName(trimmedName.split(' ')[0] || trimmedName);
+    setSuccessMessage(null);
+    setSubmitting(true);
+    const result = await signUp(trimmedName, trimmedEmail, password);
+    setSubmitting(false);
+
+    if (!result.ok) {
+      setErrorMessage(
+        result.error ?? 'Could not create your account. Please try again.'
+      );
+      return;
+    }
+
+    if (result.needsEmailConfirmation) {
+      setSuccessMessage(
+        'Account created! Please check your email to confirm your address, then log in.'
+      );
+      return;
+    }
+
     router.replace('/(tabs)');
   };
 
@@ -102,6 +124,17 @@ export default function RegisterScreen() {
                 </View>
               ) : null}
 
+              {successMessage ? (
+                <View style={styles.successBanner}>
+                  <Feather
+                    name="check-circle"
+                    size={16}
+                    color={Colors.success}
+                  />
+                  <Text style={styles.successText}>{successMessage}</Text>
+                </View>
+              ) : null}
+
               <InputField
                 label="Name"
                 placeholder="Alex Rivera"
@@ -144,8 +177,9 @@ export default function RegisterScreen() {
               />
 
               <PrimaryButton
-                title="Create Account"
+                title={submitting ? 'Creating account...' : 'Create Account'}
                 onPress={handleCreateAccount}
+                disabled={submitting}
                 style={styles.submitButton}
               />
             </Card>
@@ -214,6 +248,22 @@ const styles = StyleSheet.create({
   errorText: {
     ...Typography.bodySm,
     color: Colors.onErrorContainer,
+    flex: 1,
+  },
+  successBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.surfaceHigh,
+    borderWidth: 1,
+    borderColor: Colors.outlineVariant,
+    borderRadius: Radii.default,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  successText: {
+    ...Typography.bodySm,
+    color: Colors.success,
     flex: 1,
   },
   submitButton: {

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Linking,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,44 +13,84 @@ import { DustyMauveBackground } from '../../components/DustyMauveBackground';
 import { AnimatedEntrance } from '../../components/AnimatedEntrance';
 import { ScreenSkeleton } from '../../components/Skeleton';
 import { Card } from '../../components/Card';
-import { useInitialSkeleton } from '../../hooks/useInitialSkeleton';
+import { PrimaryButton } from '../../components/PrimaryButton';
+import { supabase } from '../../lib/supabase';
 import { Colors, Radii, Spacing, Typography } from '../../theme/tokens';
 
-const CLINICS = [
-  {
-    id: 'clinic-1',
-    doctor: 'Dr. Priya Nair',
-    clinic: 'ClearView Dermatology',
-    location: 'Seattle, WA',
-    phone: 'tel:+12065550142',
-    query: 'ClearView Dermatology Seattle WA',
-  },
-  {
-    id: 'clinic-2',
-    doctor: 'Dr. Marcus Chen',
-    clinic: 'Pacific Skin Clinic',
-    location: 'Bellevue, WA',
-    phone: 'tel:+14255550189',
-    query: 'Pacific Skin Clinic Bellevue WA',
-  },
-  {
-    id: 'clinic-3',
-    doctor: 'Dr. Elena Alvarez',
-    clinic: 'Harbor Skin & Care',
-    location: 'Tacoma, WA',
-    phone: 'tel:+12535550164',
-    query: 'Harbor Skin & Care Tacoma WA',
-  },
-];
+type ClinicRow = {
+  id: string;
+  doctor_name: string;
+  clinic_name: string;
+  location: string;
+  phone_url: string;
+  map_query: string;
+};
+
+function formatPhoneUrl(raw: string): string {
+  const trimmed = raw.trim();
+  return trimmed.toLowerCase().startsWith('tel:')
+    ? trimmed
+    : `tel:${trimmed.replace(/\s+/g, '')}`;
+}
 
 export default function DermatologistsScreen() {
-  const loading = useInitialSkeleton(240);
+  const [clinics, setClinics] = useState<ClinicRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const fetchClinics = useCallback(async (isRefresh = false) => {
+    if (!supabase) {
+      setClinics([]);
+      setErrorMessage(
+        'Database not configured yet. Add your Supabase keys in frontend/mobile/.env.'
+      );
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    setErrorMessage(null);
+
+    try {
+      const { data, error } = await supabase
+        .from('dermatologist_clinics')
+        .select('id, doctor_name, clinic_name, location, phone_url, map_query')
+        .eq('is_active', true)
+        .order('doctor_name', { ascending: true });
+
+      if (error) {
+        console.warn('[AcneScan] failed to load clinics:', error.message);
+        setErrorMessage('Could not load clinics right now. Pull to retry.');
+        setClinics([]);
+      } else {
+        setClinics((data ?? []) as ClinicRow[]);
+      }
+    } catch (err) {
+      console.warn('[AcneScan] clinics fetch error:', err);
+      setErrorMessage('Could not load clinics right now. Pull to retry.');
+      setClinics([]);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchClinics(false);
+  }, [fetchClinics]);
 
   if (loading) {
     return <ScreenSkeleton cardCount={3} />;
   }
+
   const handleCall = (phoneUrl: string) => {
-    Linking.openURL(phoneUrl);
+    Linking.openURL(formatPhoneUrl(phoneUrl));
   };
 
   const handleMap = (query: string) => {
@@ -62,66 +103,110 @@ export default function DermatologistsScreen() {
   return (
     <DustyMauveBackground>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          clinics.length === 0 && styles.scrollContentEmpty,
+        ]}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => fetchClinics(true)}
+            tintColor={Colors.primary}
+          />
+        }
       >
         {/* 1. Header Card */}
         <AnimatedEntrance delay={0}>
           <Card style={styles.headerCard}>
             <Text style={styles.headerTitle}>Dermatologists</Text>
             <Text style={styles.headerSubtitle}>
-              Sample clinics for in-person skin advice.
+              Verified clinics for in-person skin advice.
             </Text>
           </Card>
         </AnimatedEntrance>
 
-        {/* 2. Clinic Cards */}
-        <View style={styles.list}>
-          {CLINICS.map((item, index) => (
-            <AnimatedEntrance key={item.id} delay={60 + index * 60}>
-              <Card style={styles.clinicCard}>
-                <View style={styles.clinicTopRow}>
-                  <View style={styles.doctorBadge}>
-                    <Feather name="user" size={22} color={Colors.onSurface} />
+        {/* 2. Error / Empty / Clinic Cards */}
+        {errorMessage ? (
+          <AnimatedEntrance delay={70} style={styles.emptyWrapper}>
+            <Card style={styles.emptyCard}>
+              <View style={styles.emptyBadge}>
+                <Feather
+                  name="alert-circle"
+                  size={28}
+                  color={Colors.onSurface}
+                />
+              </View>
+              <Text style={styles.emptyTitle}>Unable to load clinics</Text>
+              <Text style={styles.emptyBody}>{errorMessage}</Text>
+              <PrimaryButton
+                title="Try Again"
+                onPress={() => fetchClinics(false)}
+                style={styles.retryButton}
+              />
+            </Card>
+          </AnimatedEntrance>
+        ) : clinics.length === 0 ? (
+          <AnimatedEntrance delay={70} style={styles.emptyWrapper}>
+            <Card style={styles.emptyCard}>
+              <View style={styles.emptyBadge}>
+                <Feather name="map-pin" size={28} color={Colors.onSurface} />
+              </View>
+              <Text style={styles.emptyTitle}>No clinics listed yet</Text>
+              <Text style={styles.emptyBody}>
+                Dermatologist clinics added to the database will appear here
+                automatically.
+              </Text>
+            </Card>
+          </AnimatedEntrance>
+        ) : (
+          <View style={styles.list}>
+            {clinics.map((item, index) => (
+              <AnimatedEntrance key={item.id} delay={60 + index * 60}>
+                <Card style={styles.clinicCard}>
+                  <View style={styles.clinicTopRow}>
+                    <View style={styles.doctorBadge}>
+                      <Feather name="user" size={22} color={Colors.onSurface} />
+                    </View>
+                    <View style={styles.clinicInfo}>
+                      <Text style={styles.doctorName}>{item.doctor_name}</Text>
+                      <Text style={styles.clinicName}>{item.clinic_name}</Text>
+                      <Text style={styles.locationText}>{item.location}</Text>
+                    </View>
                   </View>
-                  <View style={styles.clinicInfo}>
-                    <Text style={styles.doctorName}>{item.doctor}</Text>
-                    <Text style={styles.clinicName}>{item.clinic}</Text>
-                    <Text style={styles.locationText}>{item.location}</Text>
+
+                  <View style={styles.actionsRow}>
+                    <Pressable
+                      onPress={() => handleCall(item.phone_url)}
+                      style={({ pressed }) => [
+                        styles.pillButton,
+                        pressed && styles.pillButtonPressed,
+                      ]}
+                    >
+                      <Feather name="phone" size={16} color={Colors.onPrimary} />
+                      <Text style={styles.pillButtonText}>Call</Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => handleMap(item.map_query)}
+                      style={({ pressed }) => [
+                        styles.pillButton,
+                        pressed && styles.pillButtonPressed,
+                      ]}
+                    >
+                      <Feather
+                        name="map-pin"
+                        size={16}
+                        color={Colors.onPrimary}
+                      />
+                      <Text style={styles.pillButtonText}>Map</Text>
+                    </Pressable>
                   </View>
-                </View>
-
-                <View style={styles.actionsRow}>
-                  <Pressable
-                    onPress={() => handleCall(item.phone)}
-                    style={({ pressed }) => [
-                      styles.pillButton,
-                      pressed && styles.pillButtonPressed,
-                    ]}
-                  >
-                    <Feather name="phone" size={16} color={Colors.onPrimary} />
-                    <Text style={styles.pillButtonText}>Call</Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={() => handleMap(item.query)}
-                    style={({ pressed }) => [
-                      styles.pillButton,
-                      pressed && styles.pillButtonPressed,
-                    ]}
-                  >
-                    <Feather
-                      name="map-pin"
-                      size={16}
-                      color={Colors.onPrimary}
-                    />
-                    <Text style={styles.pillButtonText}>Map</Text>
-                  </Pressable>
-                </View>
-              </Card>
-            </AnimatedEntrance>
-          ))}
-        </View>
+                </Card>
+              </AnimatedEntrance>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </DustyMauveBackground>
   );
@@ -133,6 +218,9 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.md,
     paddingBottom: 104,
     gap: Spacing.md,
+  },
+  scrollContentEmpty: {
+    flexGrow: 1,
   },
   headerCard: {
     gap: Spacing.xs,
@@ -197,5 +285,35 @@ const styles = StyleSheet.create({
   pillButtonText: {
     ...Typography.labelLg,
     color: Colors.onPrimary,
+  },
+  emptyWrapper: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  emptyCard: {
+    alignItems: 'center',
+    gap: Spacing.sm + 2,
+  },
+  emptyBadge: {
+    width: 60,
+    height: 60,
+    borderRadius: Radii.full,
+    backgroundColor: Colors.surfaceHigh,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.xs,
+  },
+  emptyTitle: {
+    ...Typography.headlineMd,
+    textAlign: 'center',
+  },
+  emptyBody: {
+    ...Typography.bodyMd,
+    color: Colors.onSurfaceMuted,
+    textAlign: 'center',
+  },
+  retryButton: {
+    width: '100%',
+    marginTop: Spacing.xs,
   },
 });

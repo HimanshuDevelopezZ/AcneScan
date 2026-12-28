@@ -26,9 +26,14 @@ function getGreeting(): string {
 }
 
 export default function HomeScreen() {
-  const { userName, skinType, scans } = useAppState();
+  const { userName, skinType, scans, user, signOut } = useAppState();
   const loading = useInitialSkeleton(260);
   const latestScan = scans[0];
+
+  const handleSignOut = async () => {
+    await signOut();
+    router.replace('/');
+  };
 
   if (loading) {
     return <ScreenSkeleton cardCount={3} />;
@@ -67,14 +72,31 @@ export default function HomeScreen() {
         <AnimatedEntrance delay={0}>
           <Card style={styles.greetingCard}>
             <View style={styles.statusRow}>
-              <View style={styles.statusDot} />
-              <Image
-                source={require('../../../assets/logo-wordmark.png')}
-                style={styles.statusWordmark}
-                resizeMode="contain"
-                accessibilityLabel="AcneScan"
-              />
-              <Text style={styles.statusText}>· Offline AI</Text>
+              <View style={styles.statusLeft}>
+                <View style={styles.statusDot} />
+                <Image
+                  source={require('../../../assets/logo-wordmark.png')}
+                  style={styles.statusWordmark}
+                  resizeMode="contain"
+                  accessibilityLabel="AcneScan"
+                />
+                <Text style={styles.statusText}>· Offline AI</Text>
+              </View>
+              <Pressable
+                onPress={handleSignOut}
+                hitSlop={8}
+                style={styles.signOutPill}
+                accessibilityLabel={user ? 'Sign out' : 'Go to login'}
+              >
+                <Feather
+                  name={user ? 'log-out' : 'log-in'}
+                  size={13}
+                  color={Colors.onSurfaceMuted}
+                />
+                <Text style={styles.signOutText}>
+                  {user ? 'Sign out' : 'Sign in'}
+                </Text>
+              </Pressable>
             </View>
             <Text style={styles.greetingTitle}>
               {getGreeting()}, {userName}
@@ -261,8 +283,29 @@ const styles = StyleSheet.create({
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: Spacing.xs + 2,
     marginBottom: 2,
+  },
+  statusLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs + 2,
+  },
+  signOutPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radii.full,
+    backgroundColor: Colors.surfaceHigh,
+    borderWidth: 1,
+    borderColor: Colors.outlineVariant,
+  },
+  signOutText: {
+    ...Typography.labelSm,
+    color: Colors.onSurfaceMuted,
   },
   statusDot: {
     width: 8,

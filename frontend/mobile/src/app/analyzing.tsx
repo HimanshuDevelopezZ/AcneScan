@@ -131,13 +131,17 @@ export default function AnalyzingScreen() {
               99,
               Math.max(50, Math.round((1 - result.acneScore) * 100))
             );
-            addScan({
-              id: `scan-${Date.now()}`,
-              label: 'Normal',
-              confidence,
-              date: today,
-              imageUri: targetUri,
-            });
+            addScan(
+              {
+                id: `scan-${Date.now()}`,
+                label: 'Normal',
+                confidence,
+                acneScore: result.acneScore,
+                date: today,
+                imageUri: targetUri,
+              },
+              result.regions
+            );
             router.replace({
               pathname: '/normal-result' as never,
               params: { uri: targetUri, confidence: String(confidence) },
@@ -168,14 +172,18 @@ export default function AnalyzingScreen() {
               .map((r) => r.name);
           }
 
-          addScan({
-            id: `scan-${Date.now()}`,
-            label,
-            confidence,
-            date: today,
-            imageUri: targetUri,
-            regions: flaggedRegions,
-          });
+          addScan(
+            {
+              id: `scan-${Date.now()}`,
+              label,
+              confidence,
+              acneScore: result.acneScore,
+              date: today,
+              imageUri: targetUri,
+              regions: flaggedRegions,
+            },
+            result.regions
+          );
           router.replace({
             pathname: '/result' as never,
             params: {
@@ -193,6 +201,7 @@ export default function AnalyzingScreen() {
           id: `scan-${Date.now()}`,
           label: 'Normal',
           confidence: 92,
+          acneScore: 0.08,
           date: today,
           imageUri: targetUri,
         });

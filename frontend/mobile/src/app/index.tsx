@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -20,36 +21,58 @@ import { Colors, Radii, Spacing, Typography } from '../theme/tokens';
 import { useAppState } from '../context/AppStateContext';
 
 export default function LoginScreen() {
-  const { setUserName } = useAppState();
+  const { signIn, continueAsGuest, user, authLoading, isConfigured } =
+    useAppState();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleLogin = () => {
+  useEffect(() => {
+    if (!authLoading && user) {
+      router.replace('/(tabs)');
+    }
+  }, [authLoading, user]);
+
+  const handleLogin = async () => {
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
       setErrorMessage('Please enter both your email and password.');
       return;
     }
     setErrorMessage(null);
-    const firstPart = trimmedEmail.split('@')[0];
-    if (firstPart) {
-      setUserName(firstPart.charAt(0).toUpperCase() + firstPart.slice(1));
+    setSubmitting(true);
+    const result = await signIn(trimmedEmail, password);
+    setSubmitting(false);
+
+    if (!result.ok) {
+      setErrorMessage(result.error ?? 'Could not sign in. Please try again.');
+      return;
     }
     router.replace('/(tabs)');
   };
 
   const handleGuest = () => {
     setErrorMessage(null);
-    setUserName('Alex');
+    continueAsGuest();
     router.replace('/(tabs)');
   };
 
   const handleRegister = () => {
     setErrorMessage(null);
-    // Register screen is the next step
     router.push('/register' as never);
   };
+
+  if (authLoading) {
+    return (
+      <DustyMauveBackground>
+        <View style={styles.loadingState}>
+          <ActivityIndicator size="large" color={Colors.primary} />
+          <Text style={styles.loadingText}>Restoring your session...</Text>
+        </View>
+      </DustyMauveBackground>
+    );
+  }
 
   return (
     <DustyMauveBackground>
@@ -91,6 +114,20 @@ export default function LoginScreen() {
           {/* 2. Form Card */}
           <AnimatedEntrance delay={70}>
             <Card style={styles.formCard}>
+              {!isConfigured ? (
+                <View style={styles.infoBanner}>
+                  <Feather
+                    name="database"
+                    size={16}
+                    color={Colors.onSurface}
+                  />
+                  <Text style={styles.infoText}>
+                    Supabase keys missing. Add EXPO_PUBLIC_SUPABASE_URL and
+                    EXPO_PUBLIC_SUPABASE_ANON_KEY to frontend/mobile/.env.
+                  </Text>
+                </View>
+              ) : null}
+
               {errorMessage ? (
                 <View style={styles.errorBanner}>
                   <Feather
@@ -131,8 +168,9 @@ export default function LoginScreen() {
               />
 
               <PrimaryButton
-                title="Login"
+                title={submitting ? 'Signing in...' : 'Login'}
                 onPress={handleLogin}
+                disabled={submitting}
                 style={styles.loginButton}
               />
 
@@ -223,6 +261,32 @@ const styles = StyleSheet.create({
     ...Typography.bodySm,
     color: Colors.onErrorContainer,
     flex: 1,
+  },
+  infoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.surfaceHigh,
+    borderRadius: Radii.default,
+    borderWidth: 1,
+    borderColor: Colors.outlineVariant,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  infoText: {
+    ...Typography.bodySm,
+    color: Colors.onSurface,
+    flex: 1,
+  },
+  loadingState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm + 4,
+  },
+  loadingText: {
+    ...Typography.bodyMd,
+    color: Colors.onSurfaceMuted,
   },
   loginButton: {
     marginTop: Spacing.xs,

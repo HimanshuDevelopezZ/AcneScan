@@ -24,7 +24,7 @@ const WHITEHEAD_TIPS = [
 ];
 
 export default function ResultScreen() {
-  const { pendingPhoto, scans } = useAppState();
+  const { pendingPhoto } = useAppState();
   const {
     uri: paramUri,
     label = 'Blackheads',
@@ -35,7 +35,8 @@ export default function ResultScreen() {
     confidence?: string;
   }>();
 
-  const uri = pendingPhoto?.uri || scans[0]?.imageUri || paramUri;
+  const uri =
+    paramUri !== undefined ? paramUri || undefined : pendingPhoto?.uri;
 
   const tips =
     label.toLowerCase() === 'whiteheads' ? WHITEHEAD_TIPS : BLACKHEAD_TIPS;
