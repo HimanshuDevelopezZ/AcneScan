@@ -1,0 +1,6 @@
+# Add pinned Python dependencies used to train and export acne_model.tflite
+# Example (replace with exact versions from your training environment):
+# tensorflow==2.x.x
+# numpy==1.x.x
+# pillow==10.x.x
+# scikit-learn==1.x.x
