@@ -68,7 +68,13 @@ export default function HomeScreen() {
           <Card style={styles.greetingCard}>
             <View style={styles.statusRow}>
               <View style={styles.statusDot} />
-              <Text style={styles.statusText}>AcneScan · Offline AI</Text>
+              <Image
+                source={require('../../../assets/logo-wordmark.png')}
+                style={styles.statusWordmark}
+                resizeMode="contain"
+                accessibilityLabel="AcneScan"
+              />
+              <Text style={styles.statusText}>· Offline AI</Text>
             </View>
             <Text style={styles.greetingTitle}>
               {getGreeting()}, {userName}
@@ -90,7 +96,12 @@ export default function HomeScreen() {
                 </Text>
               </View>
               <View style={styles.circleBadge}>
-                <Feather name="smile" size={24} color={Colors.onSurface} />
+                <Image
+                  source={require('../../../assets/logo-mark.png')}
+                  style={styles.quickCheckLogo}
+                  resizeMode="contain"
+                  accessibilityLabel="AcneScan logo"
+                />
               </View>
             </View>
 
@@ -259,6 +270,10 @@ const styles = StyleSheet.create({
     borderRadius: Radii.full,
     backgroundColor: Colors.primary,
   },
+  statusWordmark: {
+    width: 78,
+    height: 14,
+  },
   statusText: {
     ...Typography.labelSm,
     color: Colors.onSurfaceMuted,
@@ -296,6 +311,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceHigh,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  quickCheckLogo: {
+    width: 32,
+    height: 32,
   },
   sectionHeaderPill: {
     flexDirection: 'row',

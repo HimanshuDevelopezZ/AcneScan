@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -55,7 +56,18 @@ export default function RegisterScreen() {
 
   return (
     <DustyMauveBackground>
-      <TaskHeader title="AcneScan" onBack={handleGoToLogin} />
+      <TaskHeader
+        title="AcneScan"
+        titleContent={
+          <Image
+            source={require('../../assets/logo-wordmark.png')}
+            style={styles.headerWordmark}
+            resizeMode="contain"
+            accessibilityLabel="AcneScan"
+          />
+        }
+        onBack={handleGoToLogin}
+      />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -165,6 +177,10 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+  },
+  headerWordmark: {
+    width: 100,
+    height: 18,
   },
   scrollContent: {
     flexGrow: 1,

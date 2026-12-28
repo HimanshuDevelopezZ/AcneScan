@@ -6,6 +6,7 @@ import { Colors, Radii, Spacing, Typography } from '../theme/tokens';
 
 type Props = {
   title: string;
+  titleContent?: React.ReactNode;
   icon?: 'arrow-left' | 'x';
   onBack?: () => void;
   rightSlot?: React.ReactNode;
@@ -13,6 +14,7 @@ type Props = {
 
 export function TaskHeader({
   title,
+  titleContent,
   icon = 'arrow-left',
   onBack,
   rightSlot,
@@ -50,8 +52,8 @@ export function TaskHeader({
         </Pressable>
       </Animated.View>
 
-      <View style={styles.titlePill}>
-        <Text style={styles.titleText}>{title}</Text>
+      <View style={styles.titlePill} accessibilityLabel={title}>
+        {titleContent ?? <Text style={styles.titleText}>{title}</Text>}
       </View>
 
       <View style={styles.rightSlot}>{rightSlot ?? <View style={styles.spacer} />}</View>

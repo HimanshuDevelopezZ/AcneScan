@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -64,10 +65,22 @@ export default function LoginScreen() {
           {/* 1. Header Card */}
           <AnimatedEntrance delay={0}>
             <Card style={styles.headerCard}>
-              <View style={styles.badge}>
-                <Feather name="smile" size={22} color={Colors.onSurface} />
+              <View style={styles.brandRow}>
+                <View style={styles.badge}>
+                  <Image
+                    source={require('../../assets/logo-mark.png')}
+                    style={styles.logoMark}
+                    resizeMode="contain"
+                    accessibilityLabel="AcneScan logo"
+                  />
+                </View>
+                <Image
+                  source={require('../../assets/logo-wordmark.png')}
+                  style={styles.wordmark}
+                  resizeMode="contain"
+                  accessibilityLabel="AcneScan"
+                />
               </View>
-              <Text style={styles.eyebrow}>AcneScan</Text>
               <Text style={styles.title}>Welcome back</Text>
               <Text style={styles.subtitle}>
                 Sign in to sync preferences or continue offline as a guest.
@@ -165,20 +178,27 @@ const styles = StyleSheet.create({
   headerCard: {
     gap: Spacing.xs + 2,
   },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm + 4,
+    marginBottom: Spacing.xs,
+  },
   badge: {
-    width: 44,
-    height: 44,
+    width: 52,
+    height: 52,
     borderRadius: Radii.full,
     backgroundColor: Colors.surfaceHigh,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.xs,
   },
-  eyebrow: {
-    ...Typography.labelSm,
-    color: Colors.primary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
+  logoMark: {
+    width: 36,
+    height: 36,
+  },
+  wordmark: {
+    width: 122,
+    height: 22,
   },
   title: {
     ...Typography.headlineLg,
