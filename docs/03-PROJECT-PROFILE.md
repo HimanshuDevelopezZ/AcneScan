@@ -1,6 +1,6 @@
 # 3. Project Profile
 
-> **Note:** Official academic, team, guide, and institution details below are filled directly from the signed **GLS University (FCAIT-PG)** Capstone Project I certificate dated **January 8, 2027**. Replace the remaining `[TO BE PROVIDED]` items (project duration and live demo/APK link, if any) before final PDF export.
+> **Note:** Official academic, team, guide, and institution details below are filled directly from the signed **GLS University (FCAIT-PG)** Capstone Project I certificate dated **January 8, 2027**. Replace the remaining `AcneScan.apk` items (project duration and live demo/APK link, if any) before final PDF export.
 
 | Item | Details |
 |---|---|
@@ -8,7 +8,7 @@
 | **Project type** | Capstone Project I |
 | **Domain** | Mobile Health / Digital Skincare Awareness with On-Device Machine Learning |
 | **Platform** | Cross-platform Mobile Application (Android & iOS via Expo) |
-| **Team members** | 1. VAGHELA HIMANSHU BHAVESHBHAI (`202600719010310`)<br>2. SUMANI RITU LAKHMANBHA (`202600719010305`)<br>3. PARMAR VAN RAMESHBHAI (`202600719010284`)<br>4. CHAUHAN NIMESH DINESHBHAI (`202600719010260`)<br>5. MADHAVANI RADHIKA JAYESHBHAI (`202600719010277`) |
+| **Team members** | 1. VAGHELA HIMANSHU BHAVESHBHAI (`202600719010310`)<br>2. SUMANI RITU LAKHMANBHAI (`202600719010305`)<br>3. PARMAR VAN RAMESHBHAI (`202600719010284`)<br>4. CHAUHAN NIMESH DINESHBHAI (`202600719010260`)<br>5. MADHAVANI RADHIKA JAYESHBHAI (`202600719010277`) |
 | **Internal guide** | Dr. Prerna Agrawal |
 | **Project coordinator** | Dr. Devarshi Mehta |
 | **Head, PG Programme** | Dr. Harshal Arolkar |
