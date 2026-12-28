@@ -24,6 +24,12 @@ import { Colors, Radii, Spacing, Typography } from '../theme/tokens';
 
 const HAS_NITRO = TurboModuleRegistry.get('NitroModules') != null;
 
+const VisionFaceCameraComponent = HAS_NITRO
+  ? (
+      require('../components/VisionFaceCamera') as typeof import('../components/VisionFaceCamera')
+    ).VisionFaceCamera
+  : null;
+
 export default function CaptureScreen() {
   const { setPendingPhoto } = useAppState();
   const visionRef = useRef<VisionFaceCameraHandle>(null);
@@ -41,12 +47,6 @@ export default function CaptureScreen() {
   const ovalPulse = useRef(new Animated.Value(1)).current;
   const alignAnim = useRef(new Animated.Value(0)).current;
   const shutterScale = useRef(new Animated.Value(1)).current;
-
-  const VisionFaceCameraComponent = HAS_NITRO
-    ? (
-      require('../components/VisionFaceCamera') as typeof import('../components/VisionFaceCamera')
-    ).VisionFaceCamera
-    : null;
 
   useFocusEffect(
     useCallback(() => {
@@ -159,7 +159,15 @@ export default function CaptureScreen() {
     if (busy) return;
     setBusy(true);
     try {
-      if (HAS_NITRO && visionRef.current) {
+      if (HAS_NITRO) {
+        if (!visionRef.current) {
+          console.warn('[AcneScan] vision camera ref is not ready');
+          Alert.alert(
+            'Camera Not Ready',
+            'Please wait a moment for the camera to finish starting.'
+          );
+          return;
+        }
         const photo = await visionRef.current.capture();
         if (photo) {
           goToAnalyzing(photo.uri, photo.width, photo.height);
@@ -183,8 +191,11 @@ export default function CaptureScreen() {
       if (photo?.uri) {
         goToAnalyzing(photo.uri, photo.width, photo.height);
       }
-    } catch {
-      Alert.alert('Capture Failed', 'Could not take photo. Please try again.');
+    } catch (err) {
+      console.warn('[AcneScan] capture error:', err);
+      const message =
+        err instanceof Error ? err.message : 'Could not take photo.';
+      Alert.alert('Capture Failed', message);
     } finally {
       setBusy(false);
     }

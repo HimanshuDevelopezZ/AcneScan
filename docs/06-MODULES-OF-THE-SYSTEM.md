@@ -138,7 +138,7 @@ A machine-readable summary of these internal contracts is documented in [`openap
 | Item | Status / Details |
 |---|---|
 | **Dataset name, source & licence** | Acne image dataset for this academic project, supplied as two sets: normal and non inflammatory acne
-| **Class balance & preprocessing** | Target classes: normal, whiteheads, blackheads. Planned steps: split by original photo, crop skin patches, then augment the training data (flips, small rotations, brightness changes) |
+| **Class balance & preprocessing** | Target classes: normal, whiteheads, blackheads. Planned steps: split by original photo, crop skin patches, then augment the training data (flips, small rotations, brightness changes)   |
 | **Model architecture & justification** | **Verified from `TFL3` flatbuffer (`ml/models/acne_model.tflite`, 236,980 bytes / ~231.4 KB):** lightweight depthwise-separable CNN (`rescaling` → 1× `conv2d` + 4× `separable_conv2d` blocks, each with `batch_normalization` and `Relu6`, 3× `max_pooling2d`, `global_average_pooling2d`, and 3-class `probs` output head). Built-in `rescaling` keeps preprocessing simple (`0..255` RGB), and separable convolutions keep the model small enough (~231 KB) for instant offline mobile inference. |
 | **Training split & hyperparameters** | [TO BE PROVIDED — train/val/test split, seed, optimizer, learning rate, epochs, batch size] |
 | **Evaluation vs. simple baseline** | [TO BE PROVIDED — precision, recall, macro-F1, confusion matrix, baseline comparison] |

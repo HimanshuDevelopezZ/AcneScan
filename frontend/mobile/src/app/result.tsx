@@ -4,7 +4,6 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { DustyMauveBackground } from '../components/DustyMauveBackground';
 import { AnimatedEntrance } from '../components/AnimatedEntrance';
-import { SkinScribbleOverlay } from '../components/SkinScribbleOverlay';
 import { TaskHeader } from '../components/TaskHeader';
 import { Card } from '../components/Card';
 import { PrimaryButton } from '../components/PrimaryButton';
@@ -30,18 +29,13 @@ export default function ResultScreen() {
     uri: paramUri,
     label = 'Blackheads',
     confidence = '87',
-    regions: regionsParam,
   } = useLocalSearchParams<{
     uri?: string;
     label?: string;
     confidence?: string;
-    regions?: string;
   }>();
 
   const uri = pendingPhoto?.uri || scans[0]?.imageUri || paramUri;
-  const detectedRegions = regionsParam
-    ? regionsParam.split(',').filter(Boolean)
-    : scans[0]?.regions ?? ['forehead', 'nose'];
 
   const tips =
     label.toLowerCase() === 'whiteheads' ? WHITEHEAD_TIPS : BLACKHEAD_TIPS;
@@ -79,7 +73,7 @@ export default function ResultScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Scanned Photo with Scribble Art Overlay */}
+        {/* 1. Scanned Photo */}
         <AnimatedEntrance delay={0}>
           <View style={styles.photoCard}>
             {uri ? (
@@ -89,7 +83,6 @@ export default function ResultScreen() {
                 <Feather name="user" size={52} color={Colors.primary} />
               </View>
             )}
-            <SkinScribbleOverlay regions={detectedRegions} />
           </View>
         </AnimatedEntrance>
 

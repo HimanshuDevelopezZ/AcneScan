@@ -3,17 +3,20 @@ import React, {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
 } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import {
+  Camera,
   type CameraRef,
+  useCameraDevice,
   useCameraPermission,
   usePhotoOutput,
 } from 'react-native-vision-camera';
 import {
-  Camera as FaceDetectorCamera,
+  createFaceDetectorOutput,
   transformFacesToPreviewCoordinates,
   type Face,
 } from 'react-native-vision-camera-face-detector';
@@ -67,9 +70,52 @@ export const VisionFaceCamera = forwardRef<VisionFaceCameraHandle, Props>(
     ref
   ) {
     const cameraRef = useRef<CameraRef>(null);
+    const device = useCameraDevice(facing);
+    const supportsTorch = Boolean(device?.hasTorch);
     const { hasPermission, canRequestPermission, requestPermission } =
       useCameraPermission();
-    const photoOutput = usePhotoOutput({ qualityPrioritization: 'quality' });
+    const onAlignmentChangeRef = useRef(onAlignmentChange);
+    onAlignmentChangeRef.current = onAlignmentChange;
+    const previewSizeRef = useRef(previewSize);
+    previewSizeRef.current = previewSize;
+
+    const handleCameraError = useCallback((err: Error) => {
+      console.warn('[AcneScan] Camera error:', err);
+    }, []);
+
+    // Memoize once because face-detector's useFaceDetectorOutput recreates
+    // the output on every render (due to `[options]` rest-object dep), which
+    // triggers CameraSession.configure() -> unbindAll() and aborts captures.
+    const faceDetectorOutput = useMemo(
+      () =>
+        createFaceDetectorOutput({
+          outputResolution: 'preview',
+          performanceMode: 'fast',
+          minFaceSize: 0.2,
+          trackingEnabled: true,
+          onFacesDetected: (faces: Face[]) => {
+            const mapped = cameraRef.current
+              ? transformFacesToPreviewCoordinates(faces, cameraRef.current)
+              : faces;
+            onAlignmentChangeRef.current(
+              isFaceAlignedInOval(mapped, previewSizeRef.current)
+            );
+          },
+          onError: (err) => {
+            console.warn('[AcneScan] FaceDetector error:', err);
+          },
+        }),
+      []
+    );
+
+    const photoOutput = usePhotoOutput({
+      containerFormat: 'jpeg',
+      qualityPrioritization: 'balanced',
+    });
+    const outputs = useMemo(
+      () => [faceDetectorOutput, photoOutput],
+      [faceDetectorOutput, photoOutput]
+    );
 
     useEffect(() => {
       onPermissionChange?.(hasPermission);
@@ -89,26 +135,17 @@ export const VisionFaceCamera = forwardRef<VisionFaceCameraHandle, Props>(
             const granted = await requestPermission();
             if (!granted) return null;
           }
-          const photo = await photoOutput.capturePhoto({ flashMode: 'off' }, {});
-          const path = await photo.saveToTemporaryFileAsync();
-          const uri = path.startsWith('file://') ? path : `file://${path}`;
-          const width = photo.width;
-          const height = photo.height;
-          photo.dispose();
-          return { uri, width, height };
+          const photoFile = await photoOutput.capturePhotoToFile(
+            { flashMode: 'off' },
+            {}
+          );
+          const uri = photoFile.filePath.startsWith('file://')
+            ? photoFile.filePath
+            : `file://${photoFile.filePath}`;
+          return { uri, width: photoFile.width, height: photoFile.height };
         },
       }),
       [hasPermission, photoOutput, requestPermission]
-    );
-
-    const handleFacesDetected = useCallback(
-      (faces: Face[]) => {
-        const mapped = cameraRef.current
-          ? transformFacesToPreviewCoordinates(faces, cameraRef.current)
-          : faces;
-        onAlignmentChange(isFaceAlignedInOval(mapped, previewSize));
-      },
-      [onAlignmentChange, previewSize]
     );
 
     if (!hasPermission) {
@@ -128,21 +165,15 @@ export const VisionFaceCamera = forwardRef<VisionFaceCameraHandle, Props>(
     }
 
     return (
-      <FaceDetectorCamera
+      <Camera
         ref={cameraRef}
         style={StyleSheet.absoluteFill}
         isActive={isActive && hasPermission}
-        device={facing}
+        device={device ?? facing}
         mirrorMode="auto"
-        torchMode={torchEnabled ? 'on' : 'off'}
-        outputs={[photoOutput]}
-        performanceMode="fast"
-        minFaceSize={0.2}
-        trackingEnabled={true}
-        onFacesDetected={handleFacesDetected}
-        onError={(err) => {
-          console.warn('[AcneScan] FaceDetector error:', err);
-        }}
+        torchMode={supportsTorch ? (torchEnabled ? 'on' : 'off') : undefined}
+        outputs={outputs}
+        onError={handleCameraError}
       />
     );
   }
