@@ -1,0 +1,156 @@
+openapi: 3.1.0
+info:
+  title: AcneScan — Internal Interface Specification (No HTTP API)
+  version: 1.0.0
+  description: |
+    AcneScan is a 100% offline, on-device mobile application built with Expo and React Native.
+    It does NOT expose or consume any backend HTTP REST API, so `paths` is intentionally empty.
+
+    All communication occurs on-device via:
+      1. Expo Router screen navigation and query params (`src/app/`)
+      2. React Context state (`AppStateContext` in `frontend/mobile/src/context/AppStateContext.tsx`)
+      3. Direct TypeScript calls (`getDefaultFaceBox`, `checkFaceClarity`, `analyzeSkin`)
+      4. OS intent handoffs via `Linking.openURL` (`tel:` and Google Maps search URLs)
+
+    The component schemas below document the exact internal TypeScript domain types
+    for reference alongside Sections 6, 10.1, and 11.3 of the project report.
+servers: []
+paths: {}
+components:
+  schemas:
+    SkinTypeOption:
+      type: string
+      enum:
+        - Oily
+        - Dry
+        - Combination
+        - Normal
+        - Sensitive
+    ScanLabel:
+      type: string
+      enum:
+        - Normal
+        - Whiteheads
+        - Blackheads
+    ModelClassLabel:
+      type: string
+      enum:
+        - normal
+        - whiteheads
+        - blackheads
+    ScanRecord:
+      type: object
+      required:
+        - id
+        - label
+        - confidence
+        - date
+      properties:
+        id:
+          type: string
+          example: scan-1733900000000
+        label:
+          $ref: '#/components/schemas/ScanLabel'
+        confidence:
+          type: integer
+          minimum: 50
+          maximum: 99
+          example: 87
+        date:
+          type: string
+          example: Dec 11, 2026
+        imageUri:
+          type: string
+          description: Local device file URI (never uploaded)
+        regions:
+          type: array
+          items:
+            type: string
+            enum:
+              - forehead
+              - left cheek
+              - right cheek
+              - nose
+              - chin
+    PendingPhoto:
+      type: object
+      required:
+        - uri
+      properties:
+        uri:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+    FaceBox:
+      type: object
+      required:
+        - x
+        - y
+        - width
+        - height
+      properties:
+        x:
+          type: integer
+        y:
+          type: integer
+        width:
+          type: integer
+        height:
+          type: integer
+    RegionPrediction:
+      type: object
+      required:
+        - name
+        - label
+        - probs
+      properties:
+        name:
+          type: string
+          enum:
+            - forehead
+            - left cheek
+            - right cheek
+            - nose
+            - chin
+        label:
+          $ref: '#/components/schemas/ModelClassLabel'
+        probs:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            type: number
+            minimum: 0
+            maximum: 1
+          description: Probabilities ordered as [normal, whiteheads, blackheads]
+    SkinResult:
+      type: object
+      required:
+        - verdict
+        - acneScore
+        - regions
+      properties:
+        verdict:
+          type: string
+          enum:
+            - clear
+            - non-inflammatory acne
+            - unsure
+        type:
+          type: string
+          enum:
+            - whiteheads
+            - blackheads
+        acneScore:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Equal-weighted average of (whiteheads + blackheads) across 5 regions
+        regions:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/RegionPrediction'
