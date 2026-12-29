@@ -16,7 +16,7 @@
 | **Institution** | GLS University, Ahmedabad – 380 006, Gujarat, India |
 | **Academic year** | 2026–2027 |
 | **Certificate date** | January 8, 2027 (`docs/Certificate.pdf`) |
-| **Project duration** | [TO BE PROVIDED — e.g., 14 weeks (see section 5.4)] |
+| **Project duration** | 4 Months |
 | **Mobile frontend** | Expo (`~58.1.2`), React Native (`0.88.2`), React (`19.3.0`), TypeScript (`~6.0.3`), Expo Router (`~58.1.1`) |
 | **Back end** | None (100% offline, on-device architecture — see ADR-001 in section 9.3) |
 | **Database / state** | In-memory React Context (`AppStateContext`); planned local SQLite schema in section 11 |
@@ -24,5 +24,5 @@
 | **Camera & detection** | `react-native-vision-camera` (`^5.2.5`), `react-native-vision-camera-face-detector` (`^2.1.0`), `expo-camera`, `expo-image-picker`, `expo-image-manipulator` |
 | **Deployment / build** | Native dev/release build (Android Studio / EAS Build); UI preview via Expo Go |
 | **Source code repository** | https://github.com/HimanshuDevelopezZ/AcneScan |
-| **Live demo / APK** | [TO BE PROVIDED — Expo/EAS link or APK release URL, if published] |
+| **Live demo / APK** | NA |
 | **Licence** | MIT License (`LICENSE`) |
