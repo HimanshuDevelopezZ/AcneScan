@@ -17,19 +17,12 @@
 - Structured numeric columns (`confidence`, `acne_score`, `prob_*`) make trend queries and summary reports (section 13) straightforward and reliable.
 - SQLite stays zero-cost, serverless, and strictly inside app-private device storage.
 
-## 11.2 Entity-Relationship Diagram
 
-![Entity-relationship diagram](diagrams/er-diagram.png)
-
-The diagram maps the exact runtime data structures in v1.0 to the equivalent four-table **logical / planned local SQLite schema**. The `Status Notice` banner explicitly indicates that no database engine is connected in v1.0 yet.
-
-Compare this relational view with the application-level TypeScript type diagram in section 10.1.
-
-## 11.3 Data Dictionary (Planned Local SQLite Schema)
+## 11.2 Data Dictionary (Planned Local SQLite Schema)
 
 All IDs use UUID strings (`TEXT`) except auto-incremented `region_predictions.id`. Dates are stored as ISO-8601 UTC strings (`TEXT`).
 
-### 11.3.1 `user_profile`
+### 11.2.1 `user_profile`
 
 Stores the local profile preference (maps to `userName` and `skinType` in `AppStateContext.tsx`).
 
@@ -42,7 +35,7 @@ Stores the local profile preference (maps to `userName` and `skinType` in `AppSt
 | `is_guest` | `INTEGER` | `NOT NULL`, `DEFAULT 1` | `1` for Guest mode, `0` for named local profile |
 | `created_at` | `TEXT` | `NOT NULL` | Profile creation timestamp (ISO-8601 UTC) |
 
-### 11.3.2 `scan_records`
+### 11.2.2 `scan_records`
 
 Stores one row per completed scan (maps to `ScanRecord` in `AppStateContext.tsx`).
 
@@ -56,7 +49,7 @@ Stores one row per completed scan (maps to `ScanRecord` in `AppStateContext.tsx`
 | `image_uri` | `TEXT` | Nullable | Local device file URI of normalized JPEG (never a cloud URL) |
 | `scanned_at` | `TEXT` | `NOT NULL` | Scan date/time (ISO-8601 UTC) |
 
-### 11.3.3 `region_predictions`
+### 11.2.3 `region_predictions`
 
 Stores the five per-region TFLite model outputs for each scan (maps to `SkinResult.regions` in `analyzeSkin.ts`; v1.0 keeps only flagged region names in `ScanRecord.regions`).
 
@@ -71,7 +64,7 @@ Stores the five per-region TFLite model outputs for each scan (maps to `SkinResu
 | `prob_blackheads` | `REAL` | `NOT NULL` | Model probability for `blackheads` (`0.0..1.0`) |
 | — | — | `UNIQUE(scan_id, region_name)` | Guarantees at most one row per zone per scan |
 
-### 11.3.4 `dermatologist_clinics`
+### 11.2.4 `dermatologist_clinics`
 
 Maps to the static `CLINICS` array in `frontend/mobile/src/app/(tabs)/dermatologists.tsx`.
 
@@ -84,7 +77,7 @@ Maps to the static `CLINICS` array in `frontend/mobile/src/app/(tabs)/dermatolog
 | `phone_url` | `TEXT` | `NOT NULL` | Dialer URI (`tel:+...`) |
 | `map_query` | `TEXT` | `NOT NULL` | Search string passed to Google Maps URL |
 
-## 11.4 Relationships and Recommended Indexes
+## 11.3 Relationships and Recommended Indexes
 
 | Parent table | Child table | Relationship | Foreign key | Notes |
 |---|---|---|---|---|
@@ -97,7 +90,7 @@ Recommended indexes once SQLite is introduced:
 - `idx_scan_records_label` on `scan_records(label)` — speeds up trend/summary reports (section 13).
 - `idx_region_predictions_scan` on `region_predictions(scan_id)` — speeds up Result overlay loading.
 
-## 11.5 Non-Obvious Design Notes
+## 11.4 Non-Obvious Design Notes
 
 - **Local file URIs, never BLOBs:** Storing `image_uri` instead of raw JPEG bytes inside SQLite keeps the database tiny and fast, and allows deleting the photo file when a scan is deleted.
 - **Separate `acne_score` and `confidence`:** Storing the un-clamped `acne_score` (`0..1`) preserves exact model output for future threshold tuning and reports, while `confidence` (`50..99`) mirrors the user-facing badge.
